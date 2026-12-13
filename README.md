@@ -136,6 +136,10 @@ DATABASE_URL=postgres://laravel:YOUR_PASSWORD@127.0.0.1:5432/laravel
 
 Percent-encode special characters in the password (for example, `@` becomes `%40`). The role needs `CREATEDB` for `go test ./...`, because Laravel's `RefreshDatabase` creates separate PostgreSQL test databases. Once configured, run `go run . migrate` and `go run . serve` to start the application.
 
+Set `JWT_SECRET` in `.env` to a random secret of at least 32 bytes (for example, generate one with `openssl rand -hex 32`). `JWT_ISSUER` defaults to `APP_URL`, `JWT_AUDIENCE` defaults to `quartz-comments`, and `JWT_EXPIRATION_MINUTES` defaults to `60`. The API accepts `POST /api/v1/auth/register` and `POST /api/v1/auth/login`; send the returned token as `Authorization: Bearer <token>` to `GET /api/v1/auth/me`.
+
+Set `COMMENT_ALLOWED_HOSTS` to a comma-separated list of exact website hostnames that may receive comments, and `CORS_ALLOWED_ORIGINS` to their exact browser origins (including scheme). The example configuration allows `example.github.io`. The public `GET /api/v1/comments?page_url=...` endpoint returns approved comments only. Authenticated users can submit to `POST /api/v1/comments` and view their own statuses at `GET /api/v1/me/comments`. Administrators can use `/api/v1/admin/dashboard`, `/comments`, `/pages`, and `/users`, and can approve or reject with `PATCH /api/v1/admin/comments/{id}/status` or delete with `DELETE /api/v1/admin/comments/{id}`.
+
 ## 6. Complete development command for Codex
 
 Copy and execute the following command inside your project directory.

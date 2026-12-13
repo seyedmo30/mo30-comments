@@ -1,12 +1,15 @@
 package bootstrap
 
 import (
+	"strings"
+
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/inertia"
+	"go.laravel.com/middleware"
 	"go.laravel.com/web"
 
 	"app/commands"
@@ -22,7 +25,18 @@ import (
 )
 
 func Options() laravel.Options {
+	var allowedOrigins []string
 	return laravel.Options{
+		Configure: func(cfg *config.Config, env *config.Env) {
+			for _, origin := range strings.Split(env.String("CORS_ALLOWED_ORIGINS", "https://example.github.io"), ",") {
+				if origin = strings.TrimSpace(origin); origin != "" {
+					allowedOrigins = append(allowedOrigins, origin)
+				}
+			}
+			if len(allowedOrigins) == 0 {
+				allowedOrigins = []string{"https://example.github.io"}
+			}
+		},
 		Routes: laravel.Routes{
 			Web:      routes.Web,
 			API:      routes.API,
@@ -30,6 +44,7 @@ func Options() laravel.Options {
 			Health:   "/up",
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+			m.Replace(middleware.HandleCORS{Paths: []string{"api/*"}, AllowedOrigins: allowedOrigins})
 			m.Web.Append(auth.Session[models.User]{})
 
 			m.Web.Append(inertia.Middleware{

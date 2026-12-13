@@ -1,9 +1,9 @@
 # Quartz Comments implementation
 
 - [x] Read the README specification and inspect the Laravel Go v0.3.0 starter.
-- [x] Configure SQLite and add user, page, and comment schema and models (compile checked; migration execution pending SQLite dependency).
-- [ ] Implement registration, login, JWT request guard, and authorization.
-- [ ] Implement public, user, and administrator comment APIs with validation and limits.
+- [x] Configure PostgreSQL and add user, page, and comment schema and models (migrations exercised in an isolated test database).
+- [x] Implement registration, login, and JWT request guard; apply authorization policies to admin endpoints in the next task.
+- [x] Implement public, user, and administrator comment APIs with validation and limits (feature tests passed against PostgreSQL).
 - [x] Add atomic scheduled publication of overdue pending comments.
 - [ ] Add IP cleanup and administrator command.
 - [ ] Build the client dashboard and embeddable widget.
@@ -12,4 +12,4 @@
 
 ## Current blocker
 
-The installed Laravel Go SQLite driver needs `modernc.org/sqlite v1.62.0`. The configured Go mirror timed out and `proxy.golang.org` returned HTTP 403, so full tests and migration execution cannot run yet.
+The configured development PostgreSQL server is not responding on `127.0.0.1:5432`. The full Go test suite passed against a separate temporary PostgreSQL server.
