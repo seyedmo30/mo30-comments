@@ -5,7 +5,7 @@
 - [x] Implement registration, login, and JWT request guard; apply authorization policies to admin endpoints in the next task.
 - [x] Implement public, user, and administrator comment APIs with validation and limits (feature tests passed against PostgreSQL).
 - [x] Add atomic scheduled publication of overdue pending comments.
-- [ ] Add IP cleanup and administrator command.
+- [x] Add daily IP cleanup and an interactive administrator creation command (feature tests passed against PostgreSQL).
 - [ ] Build the client dashboard and embeddable widget.
 - [ ] Add feature tests, integration examples, and implementation documentation.
 - [ ] Run migrations, tests, vet, frontend checks, and build.

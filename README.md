@@ -140,6 +140,8 @@ Set `JWT_SECRET` in `.env` to a random secret of at least 32 bytes (for example,
 
 Set `COMMENT_ALLOWED_HOSTS` to a comma-separated list of exact website hostnames that may receive comments, and `CORS_ALLOWED_ORIGINS` to their exact browser origins (including scheme). The example configuration allows `example.github.io`. The public `GET /api/v1/comments?page_url=...` endpoint returns approved comments only. Authenticated users can submit to `POST /api/v1/comments` and view their own statuses at `GET /api/v1/me/comments`. Administrators can use `/api/v1/admin/dashboard`, `/comments`, `/pages`, and `/users`, and can approve or reject with `PATCH /api/v1/admin/comments/{id}/status` or delete with `DELETE /api/v1/admin/comments/{id}`.
 
+After migrating, run `go run . admins:create` to create the first administrator. The command asks for a name, email, and password, confirms the password, and stores its hash. It does not accept a password as a command argument. Run `go run . schedule:work` in a separate process to publish overdue comments and clear stored registration and comment IP addresses daily. `IP_RETENTION_DAYS` controls how long IP addresses are kept (default: 30 days).
+
 ## 6. Complete development command for Codex
 
 Copy and execute the following command inside your project directory.

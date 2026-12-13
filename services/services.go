@@ -17,6 +17,7 @@ type Services struct {
 	JWTAudience      string
 	JWTMinutes       int
 	CommentHosts     []string
+	IPRetentionDays  int
 }
 
 func New(env *config.Env, app *laravel.App) Services {
@@ -28,6 +29,10 @@ func New(env *config.Env, app *laravel.App) Services {
 	if err != nil || minutes < 1 {
 		minutes = 60
 	}
+	retentionDays, err := strconv.Atoi(env.String("IP_RETENTION_DAYS", "30"))
+	if err != nil || retentionDays < 1 || retentionDays > 36500 {
+		retentionDays = 30
+	}
 	return Services{
 		AutoPublish:      strings.ToLower(env.String("COMMENT_AUTO_PUBLISH_ENABLED", "true")) == "true",
 		AutoPublishHours: hours,
@@ -36,6 +41,7 @@ func New(env *config.Env, app *laravel.App) Services {
 		JWTAudience:      env.String("JWT_AUDIENCE", "quartz-comments"),
 		JWTMinutes:       minutes,
 		CommentHosts:     strings.Split(strings.ToLower(env.String("COMMENT_ALLOWED_HOSTS", "")), ","),
+		IPRetentionDays:  retentionDays,
 	}
 }
 

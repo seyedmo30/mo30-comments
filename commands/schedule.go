@@ -18,4 +18,8 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 			return err
 		}).EveryMinute().WithoutOverlapping()
 	}
+	s.Call("comments:prune-ips", func(ctx context.Context) error {
+		_, _, err := actions.PruneIPs(ctx, settings.IPRetentionDays)
+		return err
+	}).Daily().WithoutOverlapping()
 }
