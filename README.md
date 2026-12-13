@@ -75,6 +75,8 @@ Quartz / GitHub Pages
 
 The dashboard and backend belong to the same repository and application. The dashboard will be built into static HTML, JavaScript and CSS assets and served by Go. No Node.js server or SSR will be required in production.
 
+See [Laravel Go features used](docs/laravel-features.md) for the implementation and package map.
+
 GitHub Pages will remain completely static, while Laravel Go runs on a separate server.
 
 ## 4. Comment lifecycle
@@ -138,6 +140,19 @@ Percent-encode special characters in the password (for example, `@` becomes `%40
 
 Set `JWT_SECRET` in `.env` to a random secret of at least 32 bytes (for example, generate one with `openssl rand -hex 32`). `JWT_ISSUER` defaults to `APP_URL`, `JWT_AUDIENCE` defaults to `quartz-comments`, and `JWT_EXPIRATION_MINUTES` defaults to `60`. The API accepts `POST /api/v1/auth/register` and `POST /api/v1/auth/login`; send the returned token as `Authorization: Bearer <token>` to `GET /api/v1/auth/me`.
 
+| Environment variable | Purpose |
+| --- | --- |
+| `APP_URL`, `APP_KEY`, `APP_DEBUG` | Public app URL, encryption key, and debug mode |
+| `DATABASE_URL` | PostgreSQL connection for data, sessions, cache, and queued jobs |
+| `JWT_SECRET`, `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_EXPIRATION_MINUTES` | Bearer token signing and validation |
+| `COMMENT_ALLOWED_HOSTS` | Exact website hostnames whose pages may receive comments |
+| `CORS_ALLOWED_ORIGINS` | Exact website origins allowed to call the browser API |
+| `COMMENT_AUTO_PUBLISH_ENABLED`, `COMMENT_AUTO_PUBLISH_AFTER_HOURS` | Automatic publication switch and delay (enabled, 24 hours by default) |
+| `IP_RETENTION_DAYS` | Registration and comment IP retention period (30 days by default) |
+| `MAIL_MAILER`, `QUEUE_CONNECTION` | Verification email delivery and background queue |
+
+See [.env.example](.env.example) for the complete configuration template.
+
 Set `COMMENT_ALLOWED_HOSTS` to a comma-separated list of exact website hostnames that may receive comments, and `CORS_ALLOWED_ORIGINS` to their exact browser origins (including scheme). The example configuration allows `example.github.io`. The public `GET /api/v1/comments?page_url=...` endpoint returns approved comments only. Authenticated users can submit to `POST /api/v1/comments` and view their own statuses at `GET /api/v1/me/comments`. Administrators can use `/api/v1/admin/dashboard`, `/comments`, `/pages`, and `/users`, and can approve or reject with `PATCH /api/v1/admin/comments/{id}/status` or delete with `DELETE /api/v1/admin/comments/{id}`.
 
 After migrating, run `go run . admins:create` to create the first administrator. The command asks for a name, email, and password, confirms the password, and stores its hash. It does not accept a password as a command argument. Run `go run . schedule:work` in a separate process to publish overdue comments and clear stored registration and comment IP addresses daily. `IP_RETENTION_DAYS` controls how long IP addresses are kept (default: 30 days).
@@ -177,6 +192,74 @@ export default (() => {
   return Comments
 }) satisfies QuartzComponentConstructor
 ```
+
+In a Quartz 5 plugin template, save that component as `src/components/Comments.tsx`, export it as `Comments` from both `src/components/index.ts` and `src/index.ts`, and add a `Comments` entry under `quartz.components` in the plugin manifest. Add the component to the content layout using Quartz's plugin configuration. The script loads once; the widget listens for Quartz's `nav` and `prenav` events after that. [Quartz component guide](https://quartz.jzhao.xyz/advanced/creating-components)
+
+### Daily commands and API examples
+
+This repository requires Go 1.27, Node.js 22.18+ or 24.11+, and PostgreSQL. From a fresh clone, run:
+
+```bash
+cp .env.example .env
+go run . key:generate
+# Set DATABASE_URL, JWT_SECRET, COMMENT_ALLOWED_HOSTS, and CORS_ALLOWED_ORIGINS in .env.
+npm install
+go run . migrate
+npm run build
+go run . admins:create
+go run . serve
+```
+
+The app serves the dashboard at `http://localhost:8000/dashboard`, the public JSON API at `http://localhost:8000/api/v1/comments`, the widget at `http://localhost:8000/widget.js`, and the local widget demo at `http://localhost:8000/widget-demo.html`. In separate processes, run `go run . schedule:work` for publication and IP cleanup and `go run . queue:work` for queued verification mail. The default `MAIL_MAILER=log` records email content in logs; configure a delivery transport before expecting inbox delivery.
+
+To test and build a production binary:
+
+```bash
+go test ./...
+go vet ./...
+npm run types:check
+npm run check
+npm run build
+go build -o quartz-comments .
+./quartz-comments serve
+```
+
+The PostgreSQL role in `DATABASE_URL` needs database creation rights for the isolated test databases. Build frontend assets before starting the binary; the Go app serves them from `public/build`.
+
+Example REST requests (replace the hostname, account details, and token):
+
+```bash
+curl 'http://localhost:8000/api/v1/comments?page_url=https%3A%2F%2Fexample.github.io%2Fpost'
+
+curl -X POST 'http://localhost:8000/api/v1/auth/register' \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Reader","email":"reader@example.com","password":"replace-with-a-long-password"}'
+
+curl -X POST 'http://localhost:8000/api/v1/auth/login' \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"reader@example.com","password":"replace-with-a-long-password"}'
+
+# Copy the token from the login response into this shell variable.
+TOKEN='paste-token-here'
+curl -X POST 'http://localhost:8000/api/v1/comments' \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"page_url":"https://example.github.io/post","body":"Hello from the static site"}'
+curl -H "Authorization: Bearer $TOKEN" 'http://localhost:8000/api/v1/me/comments'
+```
+
+An administrator signs in through the same login endpoint, then uses that token for `/api/v1/admin/dashboard`, `/comments`, `/pages`, and `/users`. To approve a comment, send `PATCH /api/v1/admin/comments/{id}/status` with `{"status":"approved"}`; `rejected` hides it. Public responses include an author's name and comment text, but no email or IP address.
+
+```bash
+ADMIN_TOKEN='paste-administrator-token-here'
+curl -H "Authorization: Bearer $ADMIN_TOKEN" 'http://localhost:8000/api/v1/admin/dashboard'
+curl -X PATCH 'http://localhost:8000/api/v1/admin/comments/123/status' \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"status":"approved"}'
+```
+
+For deployment, set `APP_DEBUG=false`, keep `APP_KEY` and `JWT_SECRET` private, use HTTPS, and allow only the static site's exact hostname and origin. Dashboard JWTs live in tab-scoped `sessionStorage` until logout or expiry; the widget keeps its token in memory. An unverified email does not block comments. Pending comments are published automatically after the configured delay unless `COMMENT_AUTO_PUBLISH_ENABLED=false`. Stored registration and submission IPs are cleared by the daily schedule after `IP_RETENTION_DAYS` (30 by default). The application has rate limits, but no CAPTCHA or upstream traffic filtering.
+
+The remainder of this README preserves the original implementation brief.
 
 ## 6. Complete development command for Codex
 

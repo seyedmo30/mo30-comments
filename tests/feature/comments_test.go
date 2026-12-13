@@ -15,7 +15,7 @@ import (
 
 func TestCommentsStayPrivateUntilApprovedAndCanBeRejected(t *testing.T) {
 	client := tests.New(t)
-	user := client.Create(factories.User)
+	user := client.Create(factories.User.State(factories.Unverified))
 	admin := client.Create(factories.User, func(user *models.User) { user.Role = "admin" })
 	userToken, err := tokens.Issue(client.Context(), &user)
 	if err != nil {
@@ -91,4 +91,36 @@ func TestAdminListsRequireAdminAccess(t *testing.T) {
 		client.WithToken(userToken).GetJSON("/api/v1/admin/" + path).AssertForbidden()
 		client.WithToken(adminToken).GetJSON("/api/v1/admin/" + path).AssertOK()
 	}
+}
+
+func TestCommentListsSeparatePagesAndPaginate(t *testing.T) {
+	client := tests.New(t)
+	author := client.Create(factories.User)
+	otherAuthor := client.Create(factories.User)
+	admin := client.Create(factories.User, func(user *models.User) { user.Role = "admin" })
+	firstPage := client.Create(factories.Page, func(page *models.Page) { page.URL = "https://example.github.io/first" })
+	secondPage := client.Create(factories.Page, func(page *models.Page) { page.URL = "https://example.github.io/second" })
+	client.CreateMany(21, factories.Comment.For("user", author).For("page", firstPage),
+		func(comment *models.Comment) { comment.Status = "approved" })
+	client.Create(factories.Comment.For("user", author).For("page", firstPage),
+		func(comment *models.Comment) { comment.Body = "Needs review" })
+	client.Create(factories.Comment.For("user", otherAuthor).For("page", secondPage),
+		func(comment *models.Comment) { comment.Status = "approved" })
+	firstURL := "/api/v1/comments?page_url=" + url.QueryEscape(firstPage.URL)
+	secondURL := "/api/v1/comments?page_url=" + url.QueryEscape(secondPage.URL)
+	client.GetJSON(firstURL).AssertOK().AssertJSONCount("data", 20).AssertJSONPath("total", 21)
+	client.GetJSON(firstURL+"&page=2").AssertOK().AssertJSONCount("data", 1)
+	client.GetJSON(secondURL).AssertOK().AssertJSONCount("data", 1).AssertJSONPath("total", 1)
+
+	authorToken, err := tokens.Issue(client.Context(), &author)
+	if err != nil {
+		t.Fatal(err)
+	}
+	adminToken, err := tokens.Issue(client.Context(), &admin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.WithToken(authorToken).GetJSON("/api/v1/me/comments").AssertOK().AssertJSONPath("total", 22)
+	client.WithToken(adminToken).GetJSON("/api/v1/admin/comments?page_url="+url.QueryEscape(firstPage.URL)+"&status=pending&search=Needs").
+		AssertOK().AssertJSONCount("data", 1).AssertJSONPath("data.0.body", "Needs review")
 }

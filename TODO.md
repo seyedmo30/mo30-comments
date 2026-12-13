@@ -7,7 +7,7 @@
 - [x] Add atomic scheduled publication of overdue pending comments.
 - [x] Add daily IP cleanup and an interactive administrator creation command (feature tests passed against PostgreSQL).
 - [x] Build the client dashboard and embeddable widget (including email verification actions and a Quartz demo).
-- [ ] Add feature tests, integration examples, and implementation documentation.
+- [x] Add feature tests, integration examples, and implementation documentation.
 - [ ] Run migrations, tests, vet, frontend checks, and build.
 
 ## Current blocker
