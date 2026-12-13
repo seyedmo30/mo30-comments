@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Quartz Comments widget demo</title>
+        <link rel="canonical" href="https://example.github.io/demo/first" />
+        <style>
+            :root {
+                color-scheme: light dark;
+                font-family: system-ui, sans-serif;
+            }
+            body {
+                max-width: 62rem;
+                margin: auto;
+                padding: 2rem 1rem;
+                line-height: 1.6;
+            }
+            button {
+                cursor: pointer;
+                margin-right: 0.5rem;
+                padding: 0.5rem 0.75rem;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>Comments widget demo</h1>
+        <p>
+            This page simulates a static site. Configure <code>COMMENT_ALLOWED_HOSTS=example.github.io</code> and
+            <code>CORS_ALLOWED_ORIGINS</code> before testing from another origin.
+        </p>
+        <p>Switch pages to test the widget's Quartz navigation handling:</p>
+        <nav aria-label="Demo pages">
+            <button type="button" data-page="first">First page</button>
+            <button type="button" data-page="second">Second page</button>
+        </nav>
+        <div id="quartz-comments"></div>
+        <script>
+            document.querySelectorAll('[data-page]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    const page = button.dataset.page;
+                    document.querySelector('link[rel="canonical"]').href = `https://example.github.io/demo/${page}`;
+                    history.pushState({}, '', `?demo=${page}`);
+                    document.dispatchEvent(new Event('nav'));
+                });
+            });
+        </script>
+        <script src="/widget.js" data-api-url="/api/v1" defer></script>
+    </body>
+</html>

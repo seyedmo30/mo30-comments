@@ -6,7 +6,7 @@
 - [x] Implement public, user, and administrator comment APIs with validation and limits (feature tests passed against PostgreSQL).
 - [x] Add atomic scheduled publication of overdue pending comments.
 - [x] Add daily IP cleanup and an interactive administrator creation command (feature tests passed against PostgreSQL).
-- [ ] Build the client dashboard and embeddable widget.
+- [x] Build the client dashboard and embeddable widget (including email verification actions and a Quartz demo).
 - [ ] Add feature tests, integration examples, and implementation documentation.
 - [ ] Run migrations, tests, vet, frontend checks, and build.
 

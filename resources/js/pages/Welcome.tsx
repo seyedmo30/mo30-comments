@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 
 import { GoArtwork } from '../welcome/artwork';
 
@@ -18,6 +18,12 @@ export default function Welcome({ laravelVersion }: Props) {
                             <LaravelWordmark className="mb-6 h-[18px] w-auto text-zinc-900 dark:text-[#EDEDEC]" />
 
                             <h1 className="mb-1 font-medium">Let&apos;s get started</h1>
+                            <Link
+                                href="/dashboard"
+                                className="mb-4 inline-flex rounded-md bg-zinc-900 px-4 py-2 text-white dark:bg-white dark:text-zinc-900"
+                            >
+                                Open comments dashboard
+                            </Link>
                             <p className="mb-2 text-[#706f6c] dark:text-[#A1A09A]">
                                 With so many options available to you,
                                 <br /> we suggest you start with the following:

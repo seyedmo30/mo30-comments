@@ -142,6 +142,42 @@ Set `COMMENT_ALLOWED_HOSTS` to a comma-separated list of exact website hostnames
 
 After migrating, run `go run . admins:create` to create the first administrator. The command asks for a name, email, and password, confirms the password, and stores its hash. It does not accept a password as a command argument. Run `go run . schedule:work` in a separate process to publish overdue comments and clear stored registration and comment IP addresses daily. `IP_RETENTION_DAYS` controls how long IP addresses are kept (default: 30 days).
 
+To add the supplied `www.mo30.ir` sitemap pages, set `COMMENT_ALLOWED_HOSTS=www.mo30.ir` (or include it in the comma-separated list) and run `go run . db:seed mo30-pages` after migrating. The seeder keeps existing pages and can be run again. For a widget hosted on that site, also include `https://www.mo30.ir` in `CORS_ALLOWED_ORIGINS`.
+
+Build the React dashboard with `npm run build`, then open `/dashboard`. The widget is a standalone script at `/widget.js`; `/widget-demo.html` is a static test page. The dashboard keeps its JWT in tab-scoped `sessionStorage`, validates it on reload, and clears it on logout or expiry. The widget keeps its token only in memory.
+
+Users can request an optional verification email from their dashboard; administrators can send one from the Users screen. The signed link confirms ownership without requiring the dashboard's JWT. Set `APP_URL` to the public Go app URL and configure a real mail transport to deliver these emails (`MAIL_MAILER=log` only writes them to the application log). With the default database queue, run `go run . queue:work` in a separate process to send queued mail.
+
+### Static site integration
+
+Add this HTML to a GitHub Pages page or another static site. Replace the server address with the URL of your Laravel Go application, and allow the site's hostname and origin in `COMMENT_ALLOWED_HOSTS` and `CORS_ALLOWED_ORIGINS`:
+
+```html
+<div id="quartz-comments"></div>
+<script src="https://comments.example.com/widget.js"
+        data-api-url="https://comments.example.com/api/v1" defer></script>
+```
+
+For Quartz 5, place this component in a [Quartz component plugin](https://quartz.jzhao.xyz/advanced/creating-components) and add it to your content layout. The widget listens for Quartz's `nav` event and reloads comments after page navigation:
+
+```tsx
+import type { QuartzComponent, QuartzComponentConstructor } from "@quartz-community/types"
+
+export default (() => {
+  const Comments: QuartzComponent = () => <div id="quartz-comments" />
+  Comments.afterDOMLoaded = `
+    if (!document.querySelector('script[data-quartz-comments-loader]')) {
+      const script = document.createElement('script')
+      script.src = 'https://comments.example.com/widget.js'
+      script.dataset.apiUrl = 'https://comments.example.com/api/v1'
+      script.dataset.quartzCommentsLoader = ''
+      document.head.append(script)
+    }
+  `
+  return Comments
+}) satisfies QuartzComponentConstructor
+```
+
 ## 6. Complete development command for Codex
 
 Copy and execute the following command inside your project directory.
@@ -316,7 +352,7 @@ Use native password hashing and credential validation.
 Be aware that Laravel session-based authentication methods
 may not work directly on stateless API routes.
 
-Keep token storage safe. Prefer in-memory browser storage.
+Keep token storage safe. Use tab-scoped session storage for dashboard reloads and in-memory storage for the widget.
 Do not persist JWTs in localStorage.
 
 For the initial MVP, users can log in again when tokens expire.

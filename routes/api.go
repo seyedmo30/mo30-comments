@@ -13,10 +13,12 @@ import (
 	"app/handlers/admindashboard"
 	"app/handlers/adminpages"
 	"app/handlers/adminusers"
+	"app/handlers/adminverificationemails"
 	"app/handlers/comments"
 	"app/handlers/mycomments"
 	"app/handlers/registrations"
 	"app/handlers/sessions"
+	"app/handlers/verificationemails"
 	"app/support/tokens"
 )
 
@@ -28,6 +30,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	api.Get("/comments", comments.Index).Middleware(middleware.ThrottlePerMinute(60).WithBucket("public-comments"))
 	authenticated := api.Middleware(auth.Via(tokens.User))
 	authenticated.Get("/auth/me", accounts.Show)
+	authenticated.Post("/auth/verification", verificationemails.Store).Middleware(middleware.ThrottlePerHour(3).WithBucket("verification-email"))
 	authenticated.Get("/me/comments", mycomments.Index)
 	authenticated.Post("/comments", comments.Store).Middleware(middleware.ThrottlePerMinute(3).WithBucket("comment-submissions"))
 	admin := authenticated.Prefix("/admin")
@@ -35,6 +38,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	admin.Get("/comments", admincomments.Index)
 	admin.Get("/pages", adminpages.Index)
 	admin.Get("/users", adminusers.Index)
+	admin.Post("/users/{id}/verification", adminverificationemails.Store).Middleware(middleware.ThrottlePerHour(12).WithBucket("admin-verification-email"))
 	admin.Patch("/comments/{id}/status", admincomments.Update)
 	admin.Delete("/comments/{id}", admincomments.Destroy)
 }

@@ -2,6 +2,7 @@ package adminpages
 
 import (
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -12,6 +13,19 @@ import (
 
 type Filters struct {
 	Search string `json:"search"`
+}
+
+type statusCount struct {
+	PageID int64  `db:"page_id"`
+	Status string `db:"status"`
+	Total  int    `db:"total"`
+}
+
+type pageSummary struct {
+	models.Page
+	PendingCommentsCount  int `json:"pending_comments_count"`
+	ApprovedCommentsCount int `json:"approved_comments_count"`
+	RejectedCommentsCount int `json:"rejected_comments_count"`
 }
 
 func (f *Filters) Rules() validation.Rules {
@@ -34,5 +48,28 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return web.JSON(pages.WithQueryString())
+	ids := make([]int64, 0, len(pages.Items()))
+	for _, page := range pages.Items() {
+		ids = append(ids, page.ID)
+	}
+	counts, err := db.Table("comments").Select("page_id", "status").SelectRaw("count(*) as total").
+		WhereIn("page_id", ids).GroupBy("page_id", "status").Get[statusCount](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	byPage := make(map[int64]map[string]int)
+	for _, count := range counts {
+		if byPage[count.PageID] == nil {
+			byPage[count.PageID] = make(map[string]int)
+		}
+		byPage[count.PageID][count.Status] = count.Total
+	}
+	return web.JSON(pages.Map(func(page models.Page) pageSummary {
+		return pageSummary{
+			Page:                  page,
+			PendingCommentsCount:  byPage[page.ID]["pending"],
+			ApprovedCommentsCount: byPage[page.ID]["approved"],
+			RejectedCommentsCount: byPage[page.ID]["rejected"],
+		}
+	}).WithQueryString())
 }

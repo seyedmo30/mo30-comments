@@ -46,7 +46,10 @@ func TestCommentsStayPrivateUntilApprovedAndCanBeRejected(t *testing.T) {
 	client.WithToken(adminToken).GetJSON("/api/v1/admin/comments?status=approved").AssertOK().
 		AssertJSONPath("data.0.id", created.ID)
 	client.WithToken(adminToken).GetJSON("/api/v1/admin/pages").AssertOK().
-		AssertJSONPath("data.0.comments_count", 1)
+		AssertJSONPath("data.0.comments_count", 1).
+		AssertJSONPath("data.0.approved_comments_count", 1).
+		AssertJSONPath("data.0.pending_comments_count", 0).
+		AssertJSONPath("data.0.rejected_comments_count", 0)
 	client.GetJSON(publicURL).AssertOK().AssertJSONPath("data.0.body", "Hello").
 		AssertJSONMissingPath("data.0.email").AssertJSONMissingPath("data.0.ip_address")
 	client.WithToken(adminToken).PatchJSON(path, map[string]any{"status": "rejected"}).AssertOK()
